@@ -32,3 +32,7 @@ LinkPC also has an FTP server for the SD card (R tab, off until you press A). Lo
 - `tests/` (Linux, from the repository root): `python3 tests/test.py` and `python3 tests/test_drop.py` (need mono);
   for FTP, `cc -o /tmp/ftpd tests/test_ftp.c switch/source/ftp.c -lpthread && python3 tests/test_ftp.py`.
 - `tools/`: font generator and screen preview. The screen font is pre-rendered from DejaVu Sans Bold (`licenses/DejaVu.txt`).
+
+## License
+
+MIT (`LICENSE`). The screen font comes from DejaVu and keeps its own license (`licenses/DejaVu.txt`).
