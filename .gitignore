@@ -1,0 +1,6 @@
+*.nro
+*.elf
+*.nacp
+*.exe
+switch/build/
+__pycache__/
