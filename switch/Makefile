@@ -10,7 +10,7 @@ BUILD		:=	build
 SOURCES		:=	source
 APP_TITLE	:=	LinkPC NX2
 APP_AUTHOR	:=	MEGASLAVMAN
-APP_VERSION	:=	0.2.0
+APP_VERSION	:=	0.2.1
 ICON		:=	icon.jpg
 
 ARCH		:=	$(SWITCH2_CPU) -mtp=soft -fPIE

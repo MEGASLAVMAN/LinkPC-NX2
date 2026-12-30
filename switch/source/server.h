@@ -25,7 +25,7 @@ typedef struct {
 } lk_config;
 
 #define LK_PORT 8766
-#define LK_VERSION "0.2.0"
+#define LK_VERSION "0.2.1"
 #define LK_PROTO 2
 #define LK_BLOCK (4 << 20)
 

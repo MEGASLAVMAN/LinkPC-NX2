@@ -16,6 +16,9 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #include "ftp.h"
 
 #ifndef MSG_NOSIGNAL
@@ -205,6 +208,51 @@ static int open_data(session *s)
     return fd;
 }
 
+/* newest file directly inside a folder; looks at no more than 256 entries */
+static time_t newest_inside(const char *path, int depth)
+{
+    char full[PATH_CAP + 900];
+    struct dirent *e;
+    struct stat st;
+    time_t newest = 0;
+    int seen = 0;
+    DIR *d = opendir(path);
+
+    if (!d) return 0;
+    while (seen < 256 && (e = readdir(d)))
+    {
+        time_t t = 0;
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        seen++;
+        snprintf(full, sizeof full, "%s/%s", path, e->d_name);
+        if (stat(full, &st)) continue;
+        if (!S_ISDIR(st.st_mode)) t = st.st_mtime;
+        else if (depth > 0) t = newest_inside(full, depth - 1);
+        if (t > newest) newest = t;
+    }
+    closedir(d);
+    return newest;
+}
+
+/* stat() on the Switch gives no date for folders: ask the system, and if it has none, use the newest file inside */
+static void folder_time(const char *path, struct stat *st)
+{
+    if (!S_ISDIR(st->st_mode) || st->st_mtime > 0) return;
+#ifdef __SWITCH__
+    {
+        static const char device[] = "sdmc:";
+        FsFileSystem *fs = fsdevGetDeviceFileSystem("sdmc");
+        FsTimeStampRaw ts;
+        if (fs && !strncmp(path, device, sizeof device - 1) && R_SUCCEEDED(fsFsGetFileTimeStampRaw(fs, path + sizeof device - 1, &ts)) && ts.is_valid)
+        {
+            st->st_mtime = (time_t)ts.modified;
+            return;
+        }
+    }
+#endif
+    st->st_mtime = newest_inside(path, 2);
+}
+
 static void list_line(char *out, size_t cap, const char *name, const struct stat *st, int kind)
 {
     static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
@@ -243,6 +291,7 @@ static void list(session *s, const char *arg, int kind)
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
         snprintf(full, sizeof full, "%s%s%s", path, path[strlen(path) - 1] == '/' ? "" : "/", e->d_name);
         if (stat(full, &st)) memset(&st, 0, sizeof st);
+        else folder_time(full, &st);
         list_line(line, sizeof line, e->d_name, &st, kind);
         ok = send_all(fd, line, strlen(line));
     }
@@ -377,6 +426,7 @@ static int command(session *s, char *line)
             if (stat(path, &st)) say(s, "550 não existe");
             else
             {
+                folder_time(path, &st);
                 time_t when = st.st_mtime;
                 memset(&tm, 0, sizeof tm);
                 gmtime_r(&when, &tm);

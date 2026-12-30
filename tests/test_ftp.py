@@ -25,6 +25,10 @@ try:
     lines = []; f.retrlines("LIST", lines.append); check("LIST", len(lines) == 1 and lines[0].endswith("jogo com espaco.bin"))
     check("NLST", f.nlst() == ["jogo com espaco.bin"])
     check("MLSD", [n for n, _ in f.mlsd()] == ["jogo com espaco.bin"])
+    # a folder without a date of its own (as on the Switch) shows the newest file inside
+    os.mkdir(card + "/switch/pasta"); open(card + "/switch/pasta/a", "w").write("a"); os.utime(card + "/switch/pasta/a", (1800000000,) * 2); os.utime(card + "/switch/pasta", (0, 0))
+    facts = dict(f.mlsd())["pasta"]; check("folder date from its files", facts["modify"].startswith("2027"))
+    shutil.rmtree(card + "/switch/pasta")
     f.rename("jogo com espaco.bin", "novo.bin"); check("rename", os.path.exists(card + "/switch/novo.bin"))
     f.cwd("/"); f.cwd("../../.."); check("cannot go above root", f.pwd() == "/")
     check("cannot read outside", refused(lambda: f.retrbinary("RETR ../outside.txt", lambda b: None)))
