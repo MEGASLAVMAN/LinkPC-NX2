@@ -119,6 +119,22 @@ static void stay_awake(bool on)
     appletSetFocusHandlingMode(on ? AppletFocusHandlingMode_NoSuspend : AppletFocusHandlingMode_SuspendHomeSleep);
 }
 
+/* 4-digit code, new on each launch. randomGet64() alone repeated on the console, so mix in csrng and the clock. */
+static unsigned new_code(void)
+{
+    u64 v = randomGet64(), extra = 0;
+
+    if (R_SUCCEEDED(csrngInitialize()))
+    {
+        if (R_SUCCEEDED(csrngGetRandomBytes(&extra, sizeof extra))) v ^= extra;
+        csrngExit();
+    }
+    v ^= armGetSystemTick() * 0x9E3779B97F4A7C15ULL;
+    v = (v ^ (v >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    v = (v ^ (v >> 27)) * 0x94D049BB133111EBULL;
+    return (unsigned)((v ^ (v >> 31)) % 10000);
+}
+
 int main(void)
 {
     static uint32_t canvas[UI_W * UI_H];
@@ -146,7 +162,7 @@ int main(void)
     sockets.num_bsd_sessions = 8; /* the transfer thread and each FTP client wait at the same time */
     net = R_SUCCEEDED(socketInitialize(&sockets)) || R_SUCCEEDED(socketInitializeDefault());
     nifm = R_SUCCEEDED(nifmInitialize(NifmServiceType_User));
-    snprintf(pin, sizeof pin, "%04u", (unsigned)(randomGet64() % 10000));
+    snprintf(pin, sizeof pin, "%04u", new_code());
     mkdir("sdmc:/GameNativePC-NX2", 0777);
     mkdir("sdmc:/GameNativePC-NX2/games", 0777);
     stay_awake(true);
