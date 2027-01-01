@@ -6,7 +6,10 @@
  *   GET  /hashes?p&from&n  SHA-256 of blocks as read back from the card
  *   PUT  /block?p&off      one block with its X-Sha256; written only if it matches
  *   POST /commit?p&total   renames "path.part" to "path"
- *   GET  /done             the whole game has arrived and been checked
+ *   GET  /done?more=n      the whole game has arrived and been checked; n games still to come
+ *                          (failed=1 with more=0: the queue ended with a game missing)
+ *                          exe=Folder/game.exe&name=..: list the game in GameNativePC
+ *   GET  /pause            the PC stopped between two blocks
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -404,6 +407,41 @@ static int put_block(request *rq, const lk_config *cfg, lk_status *st, const cha
     return reply(fd, 200, "ok\n");
 }
 
+/* Adds the game to GameNativePC's menu: one line "Name|program|cover|env", the program as a path
+ * of the card without "sdmc:". The cover stays empty, the menu finds it. A program already listed
+ * is left alone, and nothing is ever rewritten: the new line goes at the end.
+ * 1 added, 0 already there, -1 the list is full or cannot be written. */
+static int list_game(const char *list, const char *program, const char *name)
+{
+    char line[1200], clean[200];
+    int n = 0, newline = 1;
+    size_t i, length = strlen(program);
+    FILE *f = fopen(list, "r");
+
+    if (f)
+    {
+        while (fgets(line, sizeof line, f))
+        {
+            char *p = strchr(line, '|');
+
+            newline = strchr(line, '\n') != NULL;
+            if (line[0] == '#' || line[0] == '\n' || line[0] == '\r' || !p) continue;
+            if (!strncasecmp(p + 1, program, length) && strchr("|\r\n", p[1 + length])) { fclose(f); return 0; }
+            n++;
+        }
+        fclose(f);
+    }
+    if (n >= 32) return -1; /* GameNativePC shows 32 */
+    snprintf(clean, sizeof clean, "%s", name);
+    for (i = 0; clean[i]; i++)
+        if (clean[i] == '|' || (unsigned char)clean[i] < 32) clean[i] = ' ';
+    snprintf(line, sizeof line, "%s", list);
+    make_parents(line);
+    if (!(f = fopen(list, "a"))) return -1;
+    fprintf(f, "%s%s|%s||\n", newline ? "" : "\n", clean, program);
+    return fclose(f) ? -1 : 1;
+}
+
 int lk_handle(int fd, const lk_config *cfg, lk_status *st)
 {
     static request rq;
@@ -469,8 +507,31 @@ int lk_handle(int fd, const lk_config *cfg, lk_status *st)
     if (!strcmp(method, "POST") && !strcmp(url, "/hello")) return hello(&rq, cfg, st);
     if (!strcmp(method, "GET") && !strcmp(url, "/done"))
     {
-        st->phase = LK_DONE;
-        st->message[0] = 0;
+        int last = query_number(query, "more", 0) <= 0, bad = last && query_number(query, "failed", 0) > 0;
+
+        st->phase = bad ? LK_ERROR : LK_DONE;
+        snprintf(st->message, sizeof st->message, "%s", bad ? "A fila terminou com erro: veja no PC" : "");
+        if (last) { st->finished_bad = bad; st->finished++; }
+        if (cfg->list && query_value(query, "exe", rel, sizeof rel) && path_ok(rel))
+        {
+            char name[200] = "";
+
+            snprintf(final, sizeof final, "%s%s", cfg->root, rel);
+            if (!query_value(query, "name", name, sizeof name)) snprintf(name, sizeof name, "%.190s", rel);
+            if (file_size(final) >= 0)
+            {
+                const char *program = !strncmp(final, "sdmc:", 5) ? final + 5 : final;
+                int listed = list_game(cfg->list, program, name);
+
+                if (listed < 0) snprintf(st->message, sizeof st->message, "Não coube na lista do GameNativePC (máximo 32)");
+                return reply(fd, 200, listed > 0 ? "listed\n" : listed == 0 ? "already\n" : "full\n");
+            }
+        }
+        return reply(fd, 200, "ok\n");
+    }
+    if (!strcmp(method, "GET") && !strcmp(url, "/pause"))
+    {
+        st->phase = LK_PAUSED;
         return reply(fd, 200, "ok\n");
     }
     if (!query || !query_value(query, "p", rel, sizeof rel) || !path_ok(rel)) return reply(fd, 400, "nome de arquivo inválido");
@@ -491,6 +552,7 @@ int lk_handle(int fd, const lk_config *cfg, lk_status *st)
         unlink(final);
         if (rename(part, final)) return refuse(st, fd, 500, "não consegui renomear o arquivo", "Não consegui renomear o arquivo");
         st->gdone += total;
+        st->arrived++;
         st->off = st->total = 0; /* keeps the overall bar steady */
         return reply(fd, 200, "ok\n");
     }

@@ -66,6 +66,13 @@ static void note(const char *fmt, ...)
     pthread_mutex_unlock(&lock);
 }
 
+static void did(int *counter)
+{
+    pthread_mutex_lock(&lock);
+    (*counter)++;
+    pthread_mutex_unlock(&lock);
+}
+
 static void moved(size_t n)
 {
     pthread_mutex_lock(&lock);
@@ -355,6 +362,7 @@ static void store(session *s, const char *v, const char *path, long long rest, i
         if (close(out)) { ok = 0; full = 1; }
         out = -1;
         note("%s %s", ok ? "Recebido:" : "Falhou:", v);
+        if (ok) did(&status.received);
         say(s, ok ? "226 gravado" : full ? "452 erro ao gravar no cartão" : "426 interrompido");
     }
     if (out >= 0) close(out);
@@ -440,7 +448,7 @@ static int command(session *s, char *line)
         else if (!strcasecmp(line, "DELE"))
         {
             if (unlink(path)) say(s, "550 não consegui apagar");
-            else { note("Apagado: %s", v); say(s, "250 apagado"); }
+            else { note("Apagado: %s", v); did(&status.deleted); say(s, "250 apagado"); }
         }
         else if (!strcasecmp(line, "MKD") || !strcasecmp(line, "XMKD"))
         {
@@ -450,7 +458,7 @@ static int command(session *s, char *line)
         else if (!strcasecmp(line, "RMD") || !strcasecmp(line, "XRMD"))
         {
             if (rmdir(path)) say(s, "550 a pasta não está vazia");
-            else { note("Pasta apagada: %s", v); say(s, "250 apagada"); }
+            else { note("Pasta apagada: %s", v); did(&status.deleted); say(s, "250 apagada"); }
         }
         else if (!strcasecmp(line, "RNFR"))
         {
@@ -460,7 +468,7 @@ static int command(session *s, char *line)
         else if (!strcasecmp(line, "RNTO"))
         {
             if (!s->from[0] || rename(s->from, path)) say(s, "550 não consegui renomear");
-            else { note("Renomeado para %s", v); say(s, "250 ok"); }
+            else { note("Renomeado para %s", v); did(&status.renamed); say(s, "250 ok"); }
             s->from[0] = 0;
         }
         else say(s, "502 comando não suportado");

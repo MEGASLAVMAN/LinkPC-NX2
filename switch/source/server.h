@@ -1,7 +1,7 @@
 /* LinkPC NX2 - receive files from a PC over the local network. */
 #pragma once
 
-enum { LK_WAITING, LK_RECEIVING, LK_VERIFYING, LK_RECONNECTING, LK_DONE, LK_ERROR };
+enum { LK_WAITING, LK_RECEIVING, LK_VERIFYING, LK_RECONNECTING, LK_DONE, LK_ERROR, LK_PAUSED };
 
 typedef struct {
     int phase;
@@ -14,6 +14,9 @@ typedef struct {
     int bad_blocks;              /* blocks that failed the hash check and were asked again */
     int bad_pin;                 /* wrong codes so far; 5 locks the server */
     char message[256];           /* why something was refused or failed */
+    int finished;                /* queues that ended; the app plays its sound when it grows */
+    int arrived;                 /* files received and renamed into place, for the small tick */
+    int finished_bad;            /* the last one ended with a game missing */
 } lk_status;
 
 typedef struct {
@@ -22,10 +25,11 @@ typedef struct {
     /* called several times a second while busy; return nonzero to abort */
     int (*tick)(const lk_status *st, void *ctx);
     void *ctx;
+    const char *list;            /* GameNativePC's games.txt, or NULL */
 } lk_config;
 
 #define LK_PORT 8766
-#define LK_VERSION "0.2.2"
+#define LK_VERSION "0.3.0"
 #define LK_PROTO 2
 #define LK_BLOCK (4 << 20)
 

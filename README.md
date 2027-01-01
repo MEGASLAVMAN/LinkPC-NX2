@@ -17,6 +17,12 @@ No LinkPC, **R** abre a aba **FTP** e **L** volta. **A** liga e desliga o servid
 
 - A conexão começa conferindo código, versão, espaço livre e a lista de arquivos.
 - Cada bloco de 4 MB é conferido por SHA-256; se a rede cair, o envio continua de onde parou.
+- **Fila:** arraste várias pastas. Cada uma mostra o estado e vai em sequência; dá para juntar mais durante o envio.
+- **Histórico** no DropLink: data, tamanho, tempo e resultado de cada envio.
+- O jogo enviado já entra na lista do GameNativePC (abra o GameNativePC depois do envio).
+- **Pausar/Retomar** para entre dois blocos e continua do mesmo ponto.
+- O DropLink sugere o nome da pasta em `games/` (nome do jogo da GOG ou da Unity, quando houver); clique no nome para mudar.
+- Sons próprios no PC e no Switch: um "ding" quando a fila termina (mais grave se algo falhou), um tique baixo a cada arquivo recebido e um som curto em cada botão.
 - Com o LinkPC aberto a tela não apaga nem escurece. O botão POWER não pode ser bloqueado.
 - Só para rede local: nada é criptografado. O FTP dá acesso ao cartão inteiro, por isso começa desligado. 5 códigos errados bloqueiam.
 

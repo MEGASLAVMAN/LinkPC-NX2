@@ -4,3 +4,4 @@
 *.exe
 switch/build/
 __pycache__/
+switch/build-wsl/

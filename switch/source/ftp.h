@@ -10,6 +10,7 @@ typedef struct {
     int clients;
     int locked;                  /* too many wrong passwords; turning it off and on again unlocks */
     long long bytes;             /* file bytes moved since it was turned on */
+    int received, deleted, renamed; /* what clients did, for the sounds; they only grow */
     char log[FTP_LINES][200];    /* last actions, oldest first */
 } ftp_status;
 

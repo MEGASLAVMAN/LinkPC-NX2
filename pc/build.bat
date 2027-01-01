@@ -1,4 +1,4 @@
 @echo off
 rem Builds DropLink.exe with the C# compiler that ships with Windows.
 cd /d "%~dp0"
-C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:DropLink.exe /win32icon:DropLink.ico /resource:DropLink.ico,DropLink.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll DropLink.cs
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:DropLink.exe /win32icon:DropLink.ico /resource:DropLink.ico,DropLink.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:sounds\som2-ding.wav,som2-ding.wav /resource:sounds\erro.wav,erro.wav /resource:sounds\botao-R-aba-ftp.wav,botao-R-aba-ftp.wav /resource:sounds\botao-L-aba-transferencia.wav,botao-L-aba-transferencia.wav /resource:sounds\botao-A-liga-ftp.wav,botao-A-liga-ftp.wav /resource:sounds\botao-A-desliga-ftp.wav,botao-A-desliga-ftp.wav /resource:sounds\botao-mais-sair.wav,botao-mais-sair.wav /resource:sounds\droplink-arquivo-recebido.wav,droplink-arquivo-recebido.wav DropLink.cs

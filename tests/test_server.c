@@ -8,7 +8,7 @@
 int main(int argc, char **argv)
 {
     static lk_status st;
-    lk_config cfg = { argv[1], "1234", 0, 0 };
+    lk_config cfg = { argv[1], "1234", 0, 0, argc > 3 ? argv[3] : NULL };
     int port = argc > 2 ? atoi(argv[2]) : LK_PORT;
     int s = lk_listen(port), u = lk_discovery_open(port);
     if (argc < 2 || s < 0) return 1;

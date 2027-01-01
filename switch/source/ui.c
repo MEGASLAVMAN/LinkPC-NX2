@@ -215,7 +215,7 @@ void ui_draw(uint32_t *px, const ui_model *m)
     char line[900], eta[40];
     uint32_t accent;
     int i, w, online = m->address[0] != 0;
-    int active = st->phase == LK_RECEIVING || st->phase == LK_VERIFYING || st->phase == LK_RECONNECTING;
+    int active = st->phase == LK_RECEIVING || st->phase == LK_VERIFYING || st->phase == LK_RECONNECTING || st->phase == LK_PAUSED;
     float pulse = 0.5f + 0.5f * sinf((float)m->t * 3.2f);
 
     if (!back_ready) background();
@@ -224,6 +224,7 @@ void ui_draw(uint32_t *px, const ui_model *m)
 
     if (!online) { label = "SEM REDE"; accent = RED; }
     else if (m->tab == 1) { label = m->ftp.on ? "FTP LIGADO" : "FTP DESLIGADO"; accent = m->ftp.on ? GREEN : MUTED; }
+    else if (st->phase == LK_PAUSED) { label = "PAUSADO"; accent = ORANGE; }
     else if (st->phase == LK_RECONNECTING || st->stalled) { label = "RECONECTANDO..."; accent = ORANGE; }
     else if (st->phase == LK_RECEIVING) { label = "RECEBENDO"; accent = CYAN; }
     else if (st->phase == LK_VERIFYING) { label = "VERIFICANDO"; accent = GREEN; }
@@ -297,6 +298,7 @@ void ui_draw(uint32_t *px, const ui_model *m)
         text(&font_m, 140, 846, line, WHITE, 0, 0);
         if (st->phase == LK_DONE) snprintf(line, sizeof line, "Jogo completo e conferido");
         else if (st->phase == LK_VERIFYING) snprintf(line, sizeof line, "Conferindo o que foi gravado");
+        else if (st->phase == LK_PAUSED) snprintf(line, sizeof line, "Pausado no PC");
         else if (accent == ORANGE) snprintf(line, sizeof line, "A rede parou; o envio continua sozinho");
         else
         {
